@@ -152,8 +152,8 @@ export function Home({ onChooseLanguage }: { onChooseLanguage: () => void }) {
           </p>
           <p className="text-muted-foreground">
             {l({
-              en: 'This is a demonstration with sample records. It is not connected to government systems, so tokens, complaints and requests stay on this device.',
-              hi: 'यह नमूना रिकॉर्ड वाला प्रदर्शन है। यह सरकारी प्रणालियों से जुड़ा नहीं है, इसलिए टोकन, शिकायतें और अनुरोध इसी उपकरण पर रहते हैं।',
+              en: 'This is a demonstration with sample records, not connected to government systems. Sample tokens, complaints and requests are temporary and clear when you refresh the page.',
+              hi: 'यह नमूना रिकॉर्ड वाला प्रदर्शन है, सरकारी प्रणालियों से जुड़ा नहीं है। नमूना टोकन, शिकायतें और अनुरोध अस्थायी हैं और पृष्ठ फिर खोलने पर मिट जाते हैं।',
             })}
           </p>
         </div>
