@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-saffron: var(--saffron);
+  --color-marigold: var(--marigold);
+  --color-safe: var(--safe);
+  --color-civic: var(--civic);
+  --color-alert: var(--alert);
+  --color-warn: var(--warn);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  color-scheme: light;
+  --background: #fffbf5;
+  --foreground: #102a43;
+  --card: #f6efe4;
+  --card-foreground: #102a43;
+  --popover: #fffdf9;
+  --popover-foreground: #102a43;
+  --primary: #15803d;
+  --primary-foreground: #ffffff;
+  --secondary: #f0e6d8;
+  --secondary-foreground: #102a43;
+  --muted: #f1ebdf;
+  --muted-foreground: #486581;
+  --accent: #f6efe4;
+  --accent-foreground: #102a43;
+  --destructive: #b91c1c;
+  --border: #e5dac8;
+  --input: #d8cbb9;
+  --ring: #1d4ed8;
+  --saffron: #e85d04;
+  --marigold: #f77f00;
+  --safe: #15803d;
+  --civic: #1d4ed8;
+  --alert: #b91c1c;
+  --warn: #d97706;
+  --radius: 0.85rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    min-height: 100%;
+    background: var(--background);
+  }
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100vh;
+    font-family: Arial, 'Noto Sans', system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
+  ::selection {
+    color: #102a43;
+    background: #f7d6ae;
+  }
+}
+
+.vaani-ring {
+  animation: vaani-ring 1.6s ease-out infinite;
+}
+
+.vaani-bar {
+  animation: vaani-bar 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes vaani-ring {
+  0% { transform: scale(0.9); opacity: 0.45; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+
+@keyframes vaani-bar {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
