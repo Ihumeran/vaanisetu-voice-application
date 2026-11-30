@@ -109,7 +109,7 @@ export function Home({ onChooseLanguage }: { onChooseLanguage: () => void }) {
               >
                 <span className={cn('h-1.5 w-full', TONE_BAR[section.tone])} aria-hidden="true" />
                 <span className="relative block aspect-[4/3] w-full bg-background">
-                  <Image src={section.image} alt={section.alt} fill sizes="(min-width: 1024px) 240px, (min-width: 768px) 33vw, 50vw" className="object-cover" />
+                  <Image src={section.image} alt={section.alt} fill sizes="(min-width: 1024px) 240px, (min-width: 768px) 33vw, 50vw" loading={section.id === 'tokens' ? 'eager' : 'lazy'} className="object-cover" />
                 </span>
                 <span className="flex flex-col gap-1 p-3">
                   <span className="text-lg leading-snug font-semibold">{l(section.title)}</span>

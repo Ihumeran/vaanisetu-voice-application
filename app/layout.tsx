@@ -2,6 +2,7 @@ import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Noto_Sans } from 'next/font/google'
 import './globals.css'
+import 'leaflet/dist/leaflet.css'
 
 const noto = Noto_Sans({
   subsets: ['latin', 'devanagari'],
@@ -54,7 +55,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={noto.variable}>
+    <html lang="hi" className={noto.variable}>
       <body className="antialiased">
         {children}
         {process.env.NODE_ENV === 'production' && <Analytics />}

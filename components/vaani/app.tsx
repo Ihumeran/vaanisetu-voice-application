@@ -2,7 +2,7 @@
 
 import { Languages, Settings } from 'lucide-react'
 import Image from 'next/image'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { CommunityView } from '@/components/sections/community'
 import { EnglishView } from '@/components/sections/english'
@@ -44,6 +44,11 @@ function Shell() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const language = languageById(state.languageId)
   const View = state.section === 'home' ? null : VIEWS[state.section]
+
+  useEffect(() => {
+    document.documentElement.lang = language.id
+    document.documentElement.dir = language.rtl ? 'rtl' : 'ltr'
+  }, [language.id, language.rtl])
 
   return (
     <div className="flex min-h-dvh flex-col pb-48">

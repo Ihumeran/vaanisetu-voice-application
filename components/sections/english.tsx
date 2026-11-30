@@ -7,7 +7,7 @@ import { CivicTitle, SafeNote } from './shared'
 import { PHRASEBOOK } from '@/lib/data/english'
 
 export function EnglishView() {
-  const { engine, l } = useVaani()
+  const { engine, l, state } = useVaani()
   const [phrase, setPhrase] = useState('')
   const [translation, setTranslation] = useState('')
   const [loading, setLoading] = useState(false)
@@ -23,7 +23,7 @@ export function EnglishView() {
     if (match) { setTranslation(match.english); return }
     setLoading(true)
     try {
-      const response = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phrase: text, lang: 'hi' }) })
+      const response = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phrase: text, lang: state.languageId }) })
       const payload = await response.json() as { text?: string }
       setTranslation(payload.text && payload.text !== text ? payload.text : 'Please ask the office to speak slowly. / कृपया दफ़्तर में धीरे बोलने को कहें।')
     } catch {
