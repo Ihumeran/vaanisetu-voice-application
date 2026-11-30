@@ -14,6 +14,7 @@ import type { Bilingual, ProviderStatus } from '@/lib/types'
 
 export const KEY_NAMES = [
   'SARVAM_API_KEY',
+  'SARVAM_BACKUP_API_KEY',
   'GROQ_API_KEY',
   'GEMINI_API_KEY',
   'OPENROUTER_API_KEY',
@@ -71,12 +72,13 @@ export function resolveKeys(request: Request): Keys {
 
 export function providerStatus(keys: Keys): ProviderStatus {
   const present = (name: KeyName) => keys.source[name] !== 'missing'
-  const chat = present('SARVAM_API_KEY') || present('GROQ_API_KEY') || present('GEMINI_API_KEY') || present('OPENROUTER_API_KEY')
+  const sarvam = present('SARVAM_API_KEY') || present('SARVAM_BACKUP_API_KEY')
+  const chat = sarvam || present('GROQ_API_KEY') || present('GEMINI_API_KEY') || present('OPENROUTER_API_KEY')
   return {
     keys: keys.source,
     capabilities: {
-      tts: present('SARVAM_API_KEY'),
-      stt: present('SARVAM_API_KEY') || present('GROQ_API_KEY') || present('DEEPGRAM_API_KEY'),
+      tts: sarvam,
+      stt: sarvam || present('GROQ_API_KEY') || present('DEEPGRAM_API_KEY'),
       understand: chat,
       translate: chat,
     },
@@ -103,7 +105,7 @@ export type SpeechResult =
   | { mode: 'browser'; attempts: Attempt[] }
 
 export async function synthesize(text: string, voice: string, keys: Keys, pace = 1): Promise<SpeechResult> {
-  const { SARVAM_API_KEY, DEEPGRAM_API_KEY, GRADIUM_API_KEY, ALT_INDIAN_VOICE_FALLBACK } = keys.values
+  const { SARVAM_API_KEY, SARVAM_BACKUP_API_KEY, DEEPGRAM_API_KEY, GRADIUM_API_KEY, ALT_INDIAN_VOICE_FALLBACK } = keys.values
   const input = text.slice(0, 2400)
   type Audio = { mime: string; audio: string }
   const encode = async (response: Response) => Buffer.from(await response.arrayBuffer()).toString('base64')
@@ -167,9 +169,33 @@ export async function synthesize(text: string, voice: string, keys: Keys, pace =
     },
   }
 
+  const sarvamBackup: ProviderStep<Audio> = {
+    ...sarvam,
+    name: 'sarvam-backup',
+    key: SARVAM_BACKUP_API_KEY,
+    run: async (signal) => {
+      const response = await fetchOrThrow('https://api.sarvam.ai/text-to-speech', {
+        method: 'POST',
+        signal,
+        headers: { ...sarvamHeaders(SARVAM_BACKUP_API_KEY), 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: input,
+          language_code: voice,
+          model: 'bulbul:v3',
+          pace,
+          output_audio_codec: 'mp3',
+          enable_preprocessing: true,
+        }),
+      })
+      const data = (await response.json()) as { audios?: string[] }
+      if (!data.audios?.length) throw new ProviderError('No audio returned', { reason: 'server' })
+      return { mime: 'audio/mpeg', audio: data.audios.join('') }
+    },
+  }
+
   const preference = ALT_INDIAN_VOICE_FALLBACK?.toLowerCase()
   const alternates = preference === 'browser' ? [] : preference === 'gradium' ? [gradium, deepgram] : [deepgram, gradium]
-  const result = await run([sarvam, ...alternates])
+  const result = await run([sarvam, sarvamBackup, ...alternates])
   if (!result.value) return { mode: 'browser', attempts: result.attempts }
   return { mode: 'audio', provider: result.provider!, ...result.value, attempts: result.attempts }
 }
@@ -181,7 +207,7 @@ export type TranscriptResult =
   | { mode: 'browser'; attempts: Attempt[] }
 
 export async function transcribe(file: File, keys: Keys): Promise<TranscriptResult> {
-  const { SARVAM_API_KEY, GROQ_API_KEY, DEEPGRAM_API_KEY } = keys.values
+  const { SARVAM_API_KEY, SARVAM_BACKUP_API_KEY, GROQ_API_KEY, DEEPGRAM_API_KEY } = keys.values
   type Heard = { transcript: string; languageCode?: string; confidence: number }
 
   const result = await run<Heard>(
@@ -200,6 +226,33 @@ export async function transcribe(file: File, keys: Keys): Promise<TranscriptResu
             method: 'POST',
             signal,
             headers: sarvamHeaders(SARVAM_API_KEY),
+            body: form,
+          })
+          const data = (await response.json()) as {
+            transcript?: string
+            language_code?: string | null
+            language_probability?: number | null
+          }
+          return {
+            transcript: data.transcript ?? '',
+            languageCode: data.language_code ?? undefined,
+            confidence: data.language_probability ?? 0.8,
+          }
+        },
+      },
+      {
+        name: 'sarvam-backup',
+        key: SARVAM_BACKUP_API_KEY,
+        run: async (signal) => {
+          const form = new FormData()
+          form.append('file', file, file.name || 'speech.webm')
+          form.append('model', 'saaras:v4')
+          form.append('mode', 'codemix')
+          form.append('language_code', 'unknown')
+          const response = await fetchOrThrow('https://api.sarvam.ai/speech-to-text', {
+            method: 'POST',
+            signal,
+            headers: sarvamHeaders(SARVAM_BACKUP_API_KEY),
             body: form,
           })
           const data = (await response.json()) as {
@@ -316,7 +369,7 @@ export async function chat<T = string>(
   keys: Keys,
   options: { json?: boolean; maxTokens?: number } = {},
 ): Promise<{ provider: string | null; value: T | null; attempts: Attempt[] }> {
-  const { SARVAM_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY } = keys.values
+  const { SARVAM_API_KEY, SARVAM_BACKUP_API_KEY, GROQ_API_KEY, GEMINI_API_KEY, OPENROUTER_API_KEY } = keys.values
   const base = {
     messages,
     temperature: 0.2,
@@ -336,6 +389,19 @@ export async function chat<T = string>(
             await complete(
               'https://api.sarvam.ai/v1/chat/completions',
               { ...sarvamHeaders(SARVAM_API_KEY), ...bearer(SARVAM_API_KEY) },
+              { ...base, model: process.env.SARVAM_CHAT_MODEL || 'sarvam-105b-conversations' },
+              signal,
+            ),
+          ),
+      },
+      {
+        name: 'sarvam-backup',
+        key: SARVAM_BACKUP_API_KEY,
+        run: async (signal) =>
+          finish(
+            await complete(
+              'https://api.sarvam.ai/v1/chat/completions',
+              { ...sarvamHeaders(SARVAM_BACKUP_API_KEY), ...bearer(SARVAM_BACKUP_API_KEY) },
               { ...base, model: process.env.SARVAM_CHAT_MODEL || 'sarvam-105b-conversations' },
               signal,
             ),
@@ -417,6 +483,26 @@ export async function translate(text: string, from: string, to: string, keys: Ke
             method: 'POST',
             signal,
             headers: { ...sarvamHeaders(keys.values.SARVAM_API_KEY), 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              input: text.slice(0, 1900),
+              source_language_code: from,
+              target_language_code: to,
+              model: 'sarvam-translate:v1',
+            }),
+          })
+          const data = (await response.json()) as { translated_text?: string }
+          if (!data.translated_text) throw new ProviderError('Empty translation', { reason: 'server' })
+          return data.translated_text
+        },
+      },
+      {
+        name: 'sarvam-backup',
+        key: keys.values.SARVAM_BACKUP_API_KEY,
+        run: async (signal) => {
+          const response = await fetchOrThrow('https://api.sarvam.ai/translate', {
+            method: 'POST',
+            signal,
+            headers: { ...sarvamHeaders(keys.values.SARVAM_BACKUP_API_KEY), 'Content-Type': 'application/json' },
             body: JSON.stringify({
               input: text.slice(0, 1900),
               source_language_code: from,
